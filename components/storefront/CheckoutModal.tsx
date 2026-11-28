@@ -32,20 +32,74 @@ const appId = process.env.NEXT_PUBLIC_SQUARE_APP_ID;
 const locationId = process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID;
 
 // Singleton script loader — the SDK is a global script, not an npm package.
+// A failed load must NOT stay cached: otherwise "Réessayer" can never succeed
+// without a full page reload (which is exactly what customers got stuck on).
+const SQUARE_SCRIPT_SRC = "https://web.squarecdn.com/v1/square.js";
+const SQUARE_SCRIPT_TIMEOUT_MS = 20_000;
 let squareScriptPromise: Promise<void> | null = null;
 function loadSquareScript(): Promise<void> {
   if (typeof window !== "undefined" && window.Square) return Promise.resolve();
   if (!squareScriptPromise) {
-    squareScriptPromise = new Promise((resolve, reject) => {
+    squareScriptPromise = new Promise<void>((resolve, reject) => {
+      document.querySelectorAll(`script[src="${SQUARE_SCRIPT_SRC}"]`).forEach((s) => s.remove());
       const script = document.createElement("script");
-      script.src = "https://web.squarecdn.com/v1/square.js";
+      script.src = SQUARE_SCRIPT_SRC;
       script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("square-script-failed"));
+      const timer = window.setTimeout(() => {
+        script.remove();
+        reject(new Error("square-script-timeout"));
+      }, SQUARE_SCRIPT_TIMEOUT_MS);
+      script.onload = () => {
+        window.clearTimeout(timer);
+        if (window.Square) resolve();
+        else reject(new Error("square-global-missing"));
+      };
+      script.onerror = () => {
+        window.clearTimeout(timer);
+        script.remove();
+        reject(new Error("square-script-failed"));
+      };
       document.head.appendChild(script);
+    }).catch((err) => {
+      squareScriptPromise = null;
+      throw err;
     });
   }
   return squareScriptPromise;
+}
+
+/** Runs `fn`, retrying once after a short pause — absorbs flaky mobile networks. */
+async function withOneRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch {
+    await new Promise((r) => setTimeout(r, 1200));
+    return fn();
+  }
+}
+
+/**
+ * Sends the real failure reason to the server logs so we can diagnose
+ * customer reports instead of guessing. No personal data: error name/message,
+ * stage and user agent only.
+ */
+function reportCheckoutError(stage: string, err: unknown) {
+  try {
+    const e = err as { name?: string; message?: string } | null;
+    const payload = JSON.stringify({
+      stage,
+      name: e?.name ?? typeof err,
+      message: String(e?.message ?? err).slice(0, 500),
+      userAgent: navigator.userAgent.slice(0, 300),
+    });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon("/api/square/client-error", new Blob([payload], { type: "application/json" }));
+    } else {
+      fetch("/api/square/client-error", { method: "POST", body: payload, keepalive: true }).catch(() => {});
+    }
+  } catch {
+    /* never let diagnostics break checkout */
+  }
 }
 
 const PROVINCES = ["QC", "ON", "BC", "AB", "MB", "SK", "NS", "NB", "NL", "PE", "YT", "NT", "NU"];
@@ -126,20 +180,20 @@ export function CheckoutModal() {
         return;
       }
 
-      // Separate try/catch: failures here are almost always the Square SDK
-      // itself being blocked (ad blockers/privacy extensions commonly block
-      // its telemetry beacons), so they get a distinct, actionable message.
+      // Separate try/catch: failures here come from the Square SDK itself
+      // (blocked/slow script, unsupported browser…). Each step retries once
+      // and the real cause is reported so we can diagnose customer reports.
+      if (!appId || !locationId) {
+        setError(dict.checkout.notConfigured);
+        setStep("error");
+        return;
+      }
+      let stage = "script";
       try {
-        await loadSquareScript();
-        if (cancelled || !window.Square || !appId || !locationId) {
-          if (!cancelled) {
-            setError(dict.checkout.notConfigured);
-            setStep("error");
-          }
-          return;
-        }
-        const payments = window.Square.payments(appId, locationId);
-        const card = await payments.card();
+        await withOneRetry(loadSquareScript);
+        if (cancelled) return;
+        stage = "card";
+        const card = await withOneRetry(() => window.Square!.payments(appId, locationId).card());
         if (cancelled) {
           await card.destroy().catch(() => {});
           return;
@@ -148,7 +202,8 @@ export function CheckoutModal() {
         // once this step change has been committed to the DOM.
         cardRef.current = card;
         setStep("form");
-      } catch {
+      } catch (err) {
+        reportCheckoutError(stage, err);
         if (!cancelled) {
           setError(dict.checkout.initError);
           setStep("error");
@@ -179,7 +234,8 @@ export function CheckoutModal() {
       try {
         await card.attach(`#${cardContainerId}`);
         if (!cancelled) setCardReady(true);
-      } catch {
+      } catch (err) {
+        reportCheckoutError("attach", err);
         if (!cancelled) {
           attachedRef.current = false;
           setError(dict.checkout.initError);
@@ -295,6 +351,15 @@ export function CheckoutModal() {
                   >
                     {dict.checkout.retry}
                   </button>
+                  {error === dict.checkout.initError && (
+                    <Link
+                      href="/contact"
+                      onClick={closeCheckout}
+                      className="text-xs text-ink/60 underline underline-offset-2 hover:text-ink"
+                    >
+                      {dict.checkout.contactUs}
+                    </Link>
+                  )}
                 </div>
               )}
 
