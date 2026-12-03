@@ -8,17 +8,9 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatPrice, pick } from "@/lib/utils";
 import { CheckoutModal } from "./CheckoutModal";
 
-/**
- * `freeShippingThreshold` (cents) comes from the store settings, read by the
- * server layout. Display-only: the checkout API recomputes shipping itself.
- */
-export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: number }) {
+export function CartDrawer() {
   const { items, isOpen, close, subtotal, setQuantity, remove, openCheckout } = useCart();
   const { dict, locale } = useLocale();
-
-  const remaining = Math.max(0, freeShippingThreshold - subtotal);
-  const progress =
-    freeShippingThreshold > 0 ? Math.min(100, (subtotal / freeShippingThreshold) * 100) : 100;
 
   return (
     <>
@@ -58,21 +50,6 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
               </div>
             ) : (
               <>
-                <div className="border-b border-ink/8 px-6 py-4">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-bone">
-                    <motion.div
-                      className="h-full bg-amethyst-400"
-                      animate={{ width: `${progress}%` }}
-                      transition={{ duration: 0.4 }}
-                    />
-                  </div>
-                  <p className="mt-2 text-xs text-ink/65">
-                    {remaining > 0
-                      ? dict.cart.freeShippingProgress.replace("{amount}", formatPrice(remaining, locale))
-                      : dict.cart.freeShippingReached}
-                  </p>
-                </div>
-
                 <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                   {items.map((item) => (
                     <div key={`${item.productId}-${item.sizeId ?? ""}`} className="flex gap-4">

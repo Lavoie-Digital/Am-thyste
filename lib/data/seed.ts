@@ -154,15 +154,14 @@ export const SEED_PARTNERS: Partner[] = [
 ];
 
 export const SEED_SETTINGS: Settings = {
-  freeShippingThreshold: 10000,
-  flatShippingRate: 1500,
+  flatShippingRate: 1000,
   contactEmail: "info@amethystehairproductscanada.ca",
   social: {
     instagram: "https://instagram.com/amethystehairproducts",
     facebook: "https://www.facebook.com/AmethysteHairProducts",
   },
   banner: {
-    fr: "Livraison gratuite dès 100 $ · Marque québécoise",
-    en: "Free shipping over $100 · A Québec brand",
+    fr: "Livraison partout au Québec · Marque québécoise",
+    en: "Shipping across Québec · A Québec brand",
   },
 };

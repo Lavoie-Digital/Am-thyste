@@ -56,7 +56,7 @@ const FAQ: Record<"fr" | "en", { eyebrow: string; heading: string; items: Array<
       },
       {
         q: "Quels sont les frais de livraison ?",
-        a: "Nous livrons partout au Québec. La livraison est gratuite pour toute commande de {seuil} CAD et plus.",
+        a: "Nous livrons partout au Québec. Les frais de livraison sont de {frais} CAD par commande, peu importe le montant.",
       },
     ],
   },
@@ -86,7 +86,7 @@ const FAQ: Record<"fr" | "en", { eyebrow: string; heading: string; items: Array<
       },
       {
         q: "What are the shipping fees?",
-        a: "We ship across Québec. Shipping is free on every order of {seuil} CAD or more.",
+        a: "We ship across Québec. Shipping is a flat {frais} CAD per order, whatever the amount.",
       },
     ],
   },
@@ -97,10 +97,10 @@ export default async function HomePage() {
   const locale = await getLocale();
   const h = dict.home;
   const settings = await getSettings();
-  const seuil = formatAmount(settings.freeShippingThreshold, locale);
+  const frais = formatAmount(settings.flatShippingRate, locale);
   const faq = {
     ...FAQ[locale],
-    items: FAQ[locale].items.map((i) => ({ ...i, a: i.a.replace("{seuil}", seuil) })),
+    items: FAQ[locale].items.map((i) => ({ ...i, a: i.a.replace("{frais}", frais) })),
   };
   const viewer = await verifySession();
   const products = await getProducts(viewer);

@@ -175,7 +175,6 @@ export interface Partner {
 }
 
 export interface Settings {
-  freeShippingThreshold: number; // cents, e.g. 10000 = $100
   flatShippingRate: number; // cents
   contactEmail: string;
   social?: { instagram?: string; facebook?: string };

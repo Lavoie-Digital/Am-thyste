@@ -117,7 +117,6 @@
     ],
     "ritualTitle": "The Améthyste ritual",
     "ritualDesc": "Every gesture matters. A routine designed to care for hair's natural beauty, in the salon and at home.",
-    "freeShipping": "Free shipping over $100",
     "proTitle": "Are you a professional?",
     "proDesc": "Access our reseller pricing and bring Améthyste to your salon.",
     "proCta": "Join the pro space",
@@ -154,9 +153,7 @@
     "empty": "Your cart is empty.",
     "emptyCta": "Explore the shop",
     "checkout": "Checkout",
-    "remove": "Remove",
-    "freeShippingProgress": "Only {amount} away from free shipping!",
-    "freeShippingReached": "You've unlocked free shipping ✨"
+    "remove": "Remove"
   },
   "checkout": {
     "title": "Complete your order",
@@ -266,7 +263,6 @@
     "orderDate": "Date",
     "orderTotal": "Total",
     "orderStatus": "Status",
-    "freeShippingThreshold": "Free shipping threshold (CAD)",
     "flatShippingRate": "Shipping fee (CAD)",
     "contactEmail": "Contact email",
     "newPartner": "New partner",

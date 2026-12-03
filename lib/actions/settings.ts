@@ -7,8 +7,7 @@ import { settingsDoc } from "../firebase/collections";
 import { verifySession } from "../auth/dal";
 
 const schema = z.object({
-  freeShippingThreshold: z.number().nonnegative(), // dollars → cents
-  flatShippingRate: z.number().nonnegative(),
+  flatShippingRate: z.number().nonnegative(), // dollars → cents
   contactEmail: z.string().email(),
   instagram: z.string().optional().default(""),
   facebook: z.string().optional().default(""),
@@ -28,7 +27,6 @@ export async function updateSettings(input: SettingsFormInput) {
 
   await settingsDoc(db).set(
     {
-      freeShippingThreshold: Math.round(s.freeShippingThreshold * 100),
       flatShippingRate: Math.round(s.flatShippingRate * 100),
       contactEmail: s.contactEmail,
       social: { instagram: s.instagram || undefined, facebook: s.facebook || undefined },

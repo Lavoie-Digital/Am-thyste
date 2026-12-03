@@ -19,7 +19,7 @@ export async function generateMetadata() {
 export default async function TermsPage() {
   const locale = await getLocale();
   const settings = await getSettings();
-  const seuil = formatAmount(settings.freeShippingThreshold, locale);
+  const frais = formatAmount(settings.flatShippingRate, locale);
   return (
     <>
       <PageHeader title={locale === "fr" ? "Conditions d'utilisation" : "Terms of use"} />
@@ -27,8 +27,8 @@ export default async function TermsPage() {
         <Container className="max-w-3xl space-y-4 text-ink/65 leading-relaxed">
           <p>
             {locale === "fr"
-              ? `En utilisant ce site, vous acceptez nos conditions. Les prix sont en dollars canadiens. La livraison est gratuite pour toute commande de ${seuil} et plus.`
-              : `By using this site, you agree to our terms. Prices are in Canadian dollars. Shipping is free for orders of ${seuil} or more.`}
+              ? `En utilisant ce site, vous acceptez nos conditions. Les prix sont en dollars canadiens. Des frais de livraison fixes de ${frais} s'appliquent à chaque commande, peu importe le montant.`
+              : `By using this site, you agree to our terms. Prices are in Canadian dollars. A flat shipping fee of ${frais} applies to every order, whatever the amount.`}
           </p>
           <p>
             {locale === "fr"

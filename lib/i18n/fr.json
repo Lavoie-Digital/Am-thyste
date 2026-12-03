@@ -117,7 +117,6 @@
     ],
     "ritualTitle": "Le rituel Améthyste",
     "ritualDesc": "Chaque geste compte. Une routine pensée pour entretenir la beauté naturelle du cheveu, en salon comme à la maison.",
-    "freeShipping": "Livraison gratuite dès 100 $",
     "proTitle": "Vous êtes professionnel ?",
     "proDesc": "Accédez à nos tarifs de revente et faites rayonner Améthyste dans votre salon.",
     "proCta": "Rejoindre l'espace pro",
@@ -154,9 +153,7 @@
     "empty": "Votre panier est vide.",
     "emptyCta": "Découvrir la boutique",
     "checkout": "Passer à la caisse",
-    "remove": "Retirer",
-    "freeShippingProgress": "Plus que {amount} pour la livraison gratuite !",
-    "freeShippingReached": "Vous bénéficiez de la livraison gratuite ✨"
+    "remove": "Retirer"
   },
   "checkout": {
     "title": "Finaliser la commande",
@@ -266,7 +263,6 @@
     "orderDate": "Date",
     "orderTotal": "Total",
     "orderStatus": "Statut",
-    "freeShippingThreshold": "Seuil livraison gratuite (CAD)",
     "flatShippingRate": "Frais de livraison (CAD)",
     "contactEmail": "Courriel de contact",
     "newPartner": "Nouveau partenaire",

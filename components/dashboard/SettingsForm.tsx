@@ -15,7 +15,6 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [f, setF] = useState({
-    freeShippingThreshold: (settings.freeShippingThreshold / 100).toString(),
     flatShippingRate: (settings.flatShippingRate / 100).toString(),
     contactEmail: settings.contactEmail,
     instagram: settings.social?.instagram ?? "",
@@ -32,7 +31,6 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     setSaving(true);
     try {
       const res = await updateSettings({
-        freeShippingThreshold: parseFloat(f.freeShippingThreshold) || 0,
         flatShippingRate: parseFloat(f.flatShippingRate) || 0,
         contactEmail: f.contactEmail,
         instagram: f.instagram,
@@ -52,8 +50,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     <form onSubmit={submit} className="max-w-xl space-y-6">
       <div className="rounded-2xl glass p-6 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={dict.dashboard.freeShippingThreshold} hint="ex. 100"><input type="number" step="0.01" value={f.freeShippingThreshold} onChange={upd("freeShippingThreshold")} className={inputClass} /></Field>
-          <Field label={dict.dashboard.flatShippingRate} hint="ex. 15"><input type="number" step="0.01" value={f.flatShippingRate} onChange={upd("flatShippingRate")} className={inputClass} /></Field>
+          <Field label={dict.dashboard.flatShippingRate} hint="ex. 10"><input type="number" step="0.01" value={f.flatShippingRate} onChange={upd("flatShippingRate")} className={inputClass} /></Field>
         </div>
         <Field label={dict.dashboard.contactEmail}><input type="email" value={f.contactEmail} onChange={upd("contactEmail")} className={inputClass} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">

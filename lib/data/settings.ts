@@ -35,8 +35,8 @@ export async function getOwnerEmails(): Promise<string[]> {
   return normalizeRecipients(settings.contactEmail ?? "");
 }
 
-/** Compute shipping (cents) from a subtotal against the configured threshold. */
+/** Shipping (cents): flat rate on every non-empty order, whatever the amount. */
 export function computeShipping(subtotal: number, settings: Settings): number {
   if (subtotal <= 0) return 0;
-  return subtotal >= settings.freeShippingThreshold ? 0 : settings.flatShippingRate;
+  return settings.flatShippingRate;
 }
