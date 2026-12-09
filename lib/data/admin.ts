@@ -47,7 +47,12 @@ export async function listProUsers(): Promise<AppUser[]> {
         });
       }
     }
-    return [...byUid.values()].sort((a, b) => b.createdAt - a.createdAt);
+    // Pending requests first so new applications are visible without scrolling,
+    // then everything else; most recent first within each group.
+    const pendingFirst = (u: AppUser) => (u.proStatus === "pending" ? 0 : 1);
+    return [...byUid.values()].sort(
+      (a, b) => pendingFirst(a) - pendingFirst(b) || b.createdAt - a.createdAt,
+    );
   } catch (err) {
     console.error("[admin] listProUsers failed:", err);
     return [];
