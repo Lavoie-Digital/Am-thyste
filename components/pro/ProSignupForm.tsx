@@ -7,7 +7,7 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage
 import { deleteUser, type User as FirebaseUser } from "firebase/auth";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { createProfile } from "@/lib/actions/auth";
+import { createProfile, getMyAccess } from "@/lib/actions/auth";
 import { getClientStorage, getClientAuth } from "@/lib/firebase/client";
 import { Field, inputClass } from "@/components/auth/AuthShell";
 import { DiplomaDropzone } from "@/components/pro/DiplomaDropzone";
@@ -26,6 +26,10 @@ export function ProSignupForm() {
   // existing account from this form) — they keep the session and go to /pro/espace.
   const [keptSession, setKeptSession] = useState(false);
   const [diploma, setDiploma] = useState<File | null>(null);
+  // Set when the applicant turns out to already be an approved (or pending) pro:
+  // we show a notice and send them to their account instead of re-asking for
+  // a diploma that is already on file.
+  const [alreadyPro, setAlreadyPro] = useState<"approved" | "pending" | null>(null);
   const [form, setForm] = useState({
     displayName: user?.displayName || "",
     email: user?.email || "",
@@ -50,10 +54,6 @@ export function ProSignupForm() {
       setError(dict.auth.errorGeneric);
       return;
     }
-    if (!diploma) {
-      setError(dict.pro.diplomaRequired);
-      return;
-    }
     setLoading(true);
     let createdUser: FirebaseUser | null = null;
     let profileCreated = false;
@@ -63,6 +63,18 @@ export function ProSignupForm() {
         // Already authenticated (e.g. signed in as a customer): reuse the
         // existing session instead of creating a new Firebase account, which
         // would fail with email-already-in-use since that email is taken.
+      } else if (!diploma) {
+        // No diploma attached. If these are the credentials of an existing
+        // account that is already approved or pending, the diploma is already
+        // on file, so don't ask for it again (an approved pro was once told to
+        // go find hers). Otherwise the diploma really is required.
+        try {
+          await signIn(form.email, form.password);
+          signedInExisting = true;
+        } catch {
+          setError(dict.pro.diplomaRequired);
+          return;
+        }
       } else {
         try {
           createdUser = await signUp(form.email, form.password, form.displayName);
@@ -81,6 +93,29 @@ export function ProSignupForm() {
             return;
           }
         }
+      }
+
+      if (isLoggedIn || signedInExisting) {
+        const access = await getMyAccess();
+        const status =
+          access?.role === "admin" || access?.proStatus === "approved"
+            ? "approved"
+            : access?.proStatus === "pending" && !diploma
+              ? "pending"
+              : null;
+        if (status) {
+          setAlreadyPro(status);
+          router.refresh();
+          setTimeout(() => router.push("/pro/espace"), 4000);
+          return;
+        }
+      }
+
+      if (!diploma) {
+        // Signed-in customer with no application yet: they stay signed in and
+        // the form shows that the diploma is needed.
+        setError(dict.pro.diplomaRequired);
+        return;
       }
 
       // Upload the diploma now that the account (and Storage auth) exists.
@@ -107,6 +142,12 @@ export function ProSignupForm() {
         },
       });
       if (!res.ok) throw new Error(res.error);
+      if (res.alreadyApproved) {
+        setAlreadyPro("approved");
+        router.refresh();
+        setTimeout(() => router.push("/pro/espace"), 4000);
+        return;
+      }
 
       // Profile is saved and emails sent — from here the application is committed,
       // so a hiccup below must NOT roll the account back.
@@ -144,6 +185,26 @@ export function ProSignupForm() {
       setLoading(false);
     }
   };
+
+  if (alreadyPro) {
+    return (
+      <div className="space-y-5 py-6 text-center">
+        <span className="text-3xl text-gold">✦</span>
+        <h2 className="font-display text-2xl tracking-wide text-ink">
+          {alreadyPro === "approved" ? dict.pro.alreadyApprovedTitle : dict.pro.alreadyPendingTitle}
+        </h2>
+        <p className="mx-auto max-w-md text-sm leading-relaxed text-ink/65">
+          {alreadyPro === "approved" ? dict.pro.alreadyApprovedDesc : dict.pro.alreadyPendingDesc}
+        </p>
+        <Link
+          href="/pro/espace"
+          className="inline-flex h-12 items-center rounded-full bg-[#211a2c] px-7 text-xs uppercase tracking-[0.16em] text-[#faf7f2] transition-colors hover:bg-[#382c42]"
+        >
+          {dict.pro.thanksCtaAccount}
+        </Link>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (

@@ -350,6 +350,7 @@ export function proApplicationAckEmail(name: string, locale: Locale) {
 
 /** Notification to the owner that a new pro application arrived. */
 export function proApplicationOwnerEmail(input: {
+  uid: string;
   name: string;
   email: string;
   profile: ProProfile;
@@ -365,7 +366,7 @@ export function proApplicationOwnerEmail(input: {
   const body =
     p("Une nouvelle demande d'accès professionnel vient d'être soumise. Vérifiez le diplôme, puis approuvez ou refusez depuis l'espace d'administration.") +
     detailRows(rows) +
-    (input.profile.diplomaUrl ? button("Voir le diplôme", input.profile.diplomaUrl) : "") +
+    (input.profile.diplomaUrl ? button("Voir le diplôme", absoluteUrl(`/admin/pros/${encodeURIComponent(input.uid)}/diplome`)) : "") +
     button("Gérer les demandes", absoluteUrl("/admin/pros"));
   return {
     subject: `Nouvelle demande pro — ${input.profile.businessName || input.name}`,

@@ -20,6 +20,12 @@ export interface EmailMessage {
   text?: string;
   /** Where replies should go — e.g. the customer's address on an owner notice. */
   replyTo?: string;
+  /**
+   * Set to false to stop SendGrid rewriting this email's links. Its click
+   * tracking decodes `%2F` in the links it wraps, which breaks Firebase Storage
+   * URLs and anything else with encoded slashes.
+   */
+  trackClicks?: boolean;
 }
 
 /**
@@ -52,6 +58,9 @@ export async function sendEmail(msg: EmailMessage): Promise<void> {
       html: msg.html,
       text: msg.text || msg.html.replace(/<[^>]+>/g, " "),
       ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
+      ...(msg.trackClicks === false
+        ? { trackingSettings: { clickTracking: { enable: false, enableText: false } } }
+        : {}),
     });
   } catch (err) {
     // Never let email failures break the core flow (order creation, approval…).

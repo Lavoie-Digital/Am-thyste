@@ -29,6 +29,19 @@ const proProfileSchema = z.object({
 export interface ActionResult {
   ok: boolean;
   error?: string;
+  /** Set when a pro application was skipped because the account is already approved. */
+  alreadyApproved?: boolean;
+}
+
+/**
+ * Role/pro status of the signed-in viewer, read from the verified session. The
+ * pro signup form calls this after signing into an existing account, so an
+ * already-approved (or pending) pro isn't asked to upload a diploma again.
+ */
+export async function getMyAccess(): Promise<{ role: AppUser["role"]; proStatus: AppUser["proStatus"] } | null> {
+  const viewer = await verifySession();
+  if (!viewer) return null;
+  return { role: viewer.role, proStatus: viewer.proStatus };
 }
 
 /**
@@ -59,6 +72,12 @@ export async function createProfile(input: {
   const baseStatus = prev?.proStatus ?? "none";
   if (baseRole === "admin") {
     return { ok: true };
+  }
+  // An approved pro has nothing to apply for. Re-filing would overwrite the
+  // diploma on file and send the owner a confusing new "Nouvelle demande pro"
+  // for someone she already approved.
+  if (input.applyAsPro && baseStatus === "approved") {
+    return { ok: true, alreadyApproved: true };
   }
 
   let proFields: Partial<AppUser> = {};
@@ -129,6 +148,7 @@ export async function createProfile(input: {
     // the owner was never notified of their request.
     const ack = proApplicationAckEmail(name, locale);
     const owner = proApplicationOwnerEmail({
+      uid: viewer.uid,
       name,
       email: viewer.email,
       profile: proFields.proProfile,
@@ -136,7 +156,13 @@ export async function createProfile(input: {
     const ownerEmails = await getOwnerEmails();
     await Promise.all([
       sendEmail({ to: viewer.email, subject: ack.subject, html: ack.html }),
-      sendEmail({ to: ownerEmails, subject: owner.subject, html: owner.html, replyTo: viewer.email }),
+      sendEmail({
+        to: ownerEmails,
+        subject: owner.subject,
+        html: owner.html,
+        replyTo: viewer.email,
+        trackClicks: false,
+      }),
     ]);
   } else if (!existing.exists) {
     const mail = welcomeEmail(name, locale);
