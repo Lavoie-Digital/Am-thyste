@@ -20,12 +20,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const FACEBOOK_URL = "https://www.facebook.com/AmethysteHairProducts";
+const CONTACT_EMAIL = "info@amethystehairproductscanada.ca";
 
 /** Thin-line icons, brand stroke weight. */
 function PhoneIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M6.5 4h3l1.3 4-2 1.3a12 12 0 0 0 5.6 5.6l1.3-2 4 1.3v3a1.5 1.5 0 0 1-1.6 1.5C11.3 23.6 4.4 16.7 4.9 8.1A1.5 1.5 0 0 1 6.5 4Z" />
+    </svg>
+  );
+}
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
     </svg>
   );
 }
@@ -50,6 +59,7 @@ export default async function ContactPage() {
 
   const items = [
     { icon: <PhoneIcon />, label: dict.common.phone, value: "514-691-1899", href: "tel:+15146911899" },
+    { icon: <MailIcon />, label: dict.common.email, value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
     { icon: <PinIcon />, label: dict.contact.locationLabel, value: dict.contact.location },
     { icon: <FacebookIcon />, label: dict.contact.follow, value: dict.contact.facebook, href: FACEBOOK_URL, external: true },
   ];
@@ -68,9 +78,9 @@ export default async function ContactPage() {
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amethyst-50 text-amethyst-600 transition-colors duration-500 group-hover:bg-gold/10 group-hover:text-gold">
                       {it.icon}
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs uppercase tracking-[0.2em] text-ink-mute">{it.label}</p>
-                      <p className="mt-1 text-lg text-ink">{it.value}</p>
+                      <p className="mt-1 break-all text-lg text-ink">{it.value}</p>
                     </div>
                   </div>
                 );
